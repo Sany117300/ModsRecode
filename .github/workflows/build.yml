@@ -11,7 +11,7 @@ jobs:
         with: { gradle-version: 9.6.0 }
       - name: build
         run: |
-          mkdir -p out logs
+          mkdir -p out logs src
           fail=0
           shopt -s nullglob
           for z in *.zip; do
