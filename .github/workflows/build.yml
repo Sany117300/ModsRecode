@@ -1,0 +1,39 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 25 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.6.0 }
+      - name: build
+        run: |
+          mkdir -p out logs
+          fail=0
+          shopt -s nullglob
+          for z in *.zip; do
+            name="${z%.zip}"
+            unzip -q "$z" -d "src/$name"
+            dir="$(dirname "$(find "src/$name" -name settings.gradle | head -n 1)")"
+            if (cd "$dir" && gradle build --no-daemon) > "logs/$name.log" 2>&1; then
+              cp "$dir"/build/libs/*.jar out/
+            else
+              echo "::error::$name не собрался"
+              tail -n 60 "logs/$name.log"
+              fail=1
+            fi
+          done
+          exit $fail
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mods
+          path: out/*.jar
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: logs
+          path: logs/
